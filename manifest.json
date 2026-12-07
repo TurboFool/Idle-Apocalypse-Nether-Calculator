@@ -1,21 +1,22 @@
 {
-  "name": "Idle Apocalypse Nether Costs Calculator",
-  "short_name": "Nether Calc",
-  "description": "Calculates cascading summoning costs of Nether Creatures in Idle Apocalypse.",
-  "start_url": "./nether_costs",
+  "name": "Idle Apocalypse Endgame Planner",
+  "short_name": "Endgame Planner",
+  "description": "Endgame companion for Idle Apocalypse: cascading Nether Creature costs and Lesley's Place Tear planning.",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0d0a12",
   "theme_color": "#0d0a12",
   "orientation": "any",
   "icons": [
     {
-      "src": "./assets/icon-192.png",
+      "src": "/assets/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "./assets/icon-512.png",
+      "src": "/assets/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

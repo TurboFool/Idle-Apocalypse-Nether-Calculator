@@ -1,6 +1,6 @@
-# Idle Apocalypse - Nether Costs Calculator (Project Master Document)
+# Idle Apocalypse - Endgame Planner (Project Master Document)
 
-This master document describes the scope, design philosophy, technical architecture, mathematical model, UI standards, versioning conventions, and developer guidelines for the **Idle Apocalypse - Nether Costs Calculator**.
+This master document describes the scope, design philosophy, technical architecture, mathematical models, cross-module synchronization, PWA & dual-URL hosting architecture, UI standards, versioning conventions, and developer guidelines for **Idle Apocalypse - Endgame Planner** (evolved from the *Idle Apocalypse Nether Costs Calculator*).
 
 It is designed to give any human developer, new LLM assistant, or contributor an immediate and complete understanding of the project's intent and codebase.
 
@@ -9,19 +9,22 @@ It is designed to give any human developer, new LLM assistant, or contributor an
 ## 📌 1. Project Scope & Intent
 
 ### Core Purpose
-The **Idle Apocalypse Nether Costs Calculator** is a standalone, browser-based companion tool for the mobile game *Idle Apocalypse*. 
+**Idle Apocalypse - Endgame Planner** (`v2.0.0`) is a standalone, browser-based Progressive Web App (PWA) companion for the mobile game *Idle Apocalypse*. It unifies two complementary endgame planning modules inside a single self-contained HTML file (`endgame_planner.html`):
 
-In the endgame "Nether Expansion", players must summon Nether creatures (**Netherlings**, **Nether Demons**, and **Nether Mountains**) to obtain special resources (**Nether Flames**, **Nether Crystals**, and **Nether Stars**). These resources are required to unlock endgame goals like Nether Scrolls, Doomsday Device (DDD) upgrades, and Lesley Shop trades.
+1. **Nether Costs Calculator**: Automates cascading summon math for Nether creatures (**Netherlings**, **Nether Demons**, and **Nether Mountains**) and resources (**Nether Orbs**, **Nether Flames**, **Nether Crystals**, and **Nether Stars**), factoring in on-hand inventory, modifiers (Nether Pie, Bounty, Shiny Skins, Creature Levels), standard goals (Creatures, Scrolls, DDD, Lesley Trades), Quick Target, and Saved Custom Goals.
+2. **Lesley's Place Planner** *(Spoiler-Gated)*: Plans post-DDD Tear income and spending across **7 Tear Trade chains** (with automatic DDD multiplier), **21 Pies & Casseroles** (with `# Shinies` requirement checks), and **27 Shiny Skins**, with bidirectional synchronization of shared upgrades and trades back to the Nether Calculator.
 
-Summoning higher-tier creatures requires lower-tier Nether resources (e.g. Demons require Flames, Mountains require Crystals). Because summoning a creature produces resources that feed into the next creature tier, calculating how many total creatures and base Orbs are needed is a multi-step **cascading calculation**.
+### Hosted URLs
+- **Primary Canonical URL**: `https://idleplanner.turbofool.com`
+- **Legacy URL (Active Indefinitely)**: `https://idle-apocalypse-nether-calculator.pages.dev`
 
-This calculator automates the entire cascade math, tracks on-hand inventory, factors in game modifiers (Nether Pie & Bounty), and provides quick action controls to track progress.
+Both domains are attached to the same single CloudFlare Pages project and serve the identical application and full PWA functionality. Because `localStorage` and Service Workers are origin-scoped, the legacy domain displays a dismissible notice banner recommending the new primary URL while reassuring users the legacy address remains active indefinitely.
 
 ### Primary Goals & Constraints
-1. **Self-Contained & 100% Offline**: The entire application lives inside a single file (`nether_costs.html`). It has **zero build tools** and **zero external runtime script dependencies**.
-2. **Instant & Fast**: Loads instantaneously in any mobile or desktop browser without a server setup.
-3. **Data Security & Privacy**: User data stays 100% in browser `localStorage`. Import/Export features allow JSON backups.
-4. **Rich Aesthetic Experience**: Dark fantasy UI with glowing accent colors, custom typography, micro-animations, and responsive card layouts.
+1. **Self-Contained & 100% Offline**: The entire application lives inside a single file (`endgame_planner.html`). It has **zero build tools** and **zero external runtime script or CSS framework dependencies** (Google Fonts is progressive enhancement with local fallbacks).
+2. **Instant & Fast**: Loads instantaneously on mobile or desktop browsers, whether installed as a PWA or opened directly from disk via `file://`.
+3. **Data Security & Privacy**: User data stays 100% client-side in browser `localStorage`. Unified JSON Import/Export enables effortless backups and cross-device/cross-domain transfer.
+4. **Rich Aesthetic Experience**: Dark fantasy UI with glowing accent colors, custom typography, micro-animations, spoiler-safe onboarding, and mobile-hardened responsive layouts.
 
 ---
 
@@ -29,97 +32,149 @@ This calculator automates the entire cascade math, tracks on-hand inventory, fac
 
 ### File & Directory Structure
 ```text
-Idle Apocalypse Nether Costs/
+Idle-Apocalypse-Nether-Calculator/
 ├── GEMINI.md                 # Antigravity agent & project guidelines configuration
-├── nether_costs.html         # Single-file application (HTML + CSS + JS + Base64 WebP Assets)
-├── lesleys_place.html        # Standalone beta preview of Lesley's Place Planner (pending full integration)
-├── README.md                 # Public repository README
 ├── PROJECT_MASTER.md         # Master technical specification & developer guide (this document)
-├── assets/                   # Source WebP icons for game items
-│   ├── orb.webp
-│   ├── flame.webp
-├── manifest.json             # PWA web app manifest
+├── README.md                 # Public repository documentation
+├── endgame_planner.html      # Unified single-file application (Nether + Lesley's Place + Base64 Assets)
+├── _redirects                # CloudFlare Pages 200 rewrites (/, /endgame, /nether_costs, /lesleys_place)
+├── manifest.json             # PWA web app manifest (start_url: "/", scope: "/")
 ├── sw.js                     # PWA Service Worker (Network-First navigation, Cache-First assets)
-│   ├── crystal.webp
-│   ├── star.webp
-│   ├── netherling.webp
-│   ├── demon.webp
-│   └── mountain.webp
+├── assets/                   # Source WebP game icons & PWA PNG app icons
+│   ├── Nether_Orb_Icon.webp
+│   ├── Nether_Flame_Icon.webp
+│   ├── Nether_Crystal_Icon.webp
+│   ├── Nether_Star_Icon.webp
+│   ├── Netherling_Icon.webp
+│   ├── Nether_Demon_Icon.webp
+│   ├── Nether_Mountain_Icon.webp
+│   ├── icon-192.png
+│   └── icon-512.png
 ├── reference/                # Game spreadsheets & template code samples
 │   ├── Idle Apocalypse Nether Raw Data.xlsx
 │   └── code_sample.html
 └── scratch/                  # Maintenance & developer verification scripts
-    ├── inject_base64.ps1     # Encodes WebP assets to Base64 in nether_costs.html
+    ├── inject_base64.ps1     # Encodes assets/ WebP icons to Base64 in endgame_planner.html
     ├── verify_base64.ps1     # Validates Base64 strings against assets/ binary hashes
-    ├── test_math.js          # Standalone JScript cascade math test runner
+    ├── diff_base64.ps1       # Inspects Base64 mismatches in endgame_planner.html
+    ├── test_math.js          # Standalone cascade math test runner
     └── find_scrolls.ps1      # Wiki document parser
 ```
 
 ### Single-File Application Architecture
-- **HTML Document**: Structured into Header (Sticky navbar), Left Panel (Modifiers, Inventory, Calculator Summary with unified Creature Summons & Yields), Right Panel (Goals Checklist Grid), and Floating Modals/Toasts.
-- **Embedded CSS**: Defined inside `<style>` tags in `<head>`. Uses CSS variables for color themes and glows.
+- **HTML Document**:
+  - **Legacy Domain Banner (`#legacyMigrationBanner`)**: Shown only when `ENABLE_LEGACY_MIGRATION_BANNER === true` and hosted on legacy domains (`LEGACY_HOSTNAMES` / `host.includes("nether")` / `?legacy_preview=1`), permanently dismissible via `localStorage` key `idle_apoc_legacy_banner_dismissed`.
+  - **Sticky Header (`.header`)**: Brand identity, version pill (`#app-version`), 2-tab mode switcher (`Nether Calculator` | `Lesley's Place`), action toolbar (`Instructions`, `Export`, `Import`, `Reset`, and `Lock Spoiler` when Lesley's Place is unlocked), plus mobile collapsible budget bar (`#lp-mobile-header-ext`) when in Lesley's Place mode.
+  - **Nether View (`#nether-view`)**: Left panel (Modifiers, On-Hand Inventory, Nether Requirements / Action Roadmap / Creature Summons & Yields) and Right panel (Quick Target & Goals Checklist Grid).
+  - **Lesley's Place View (`#lesley-view`)**: Left panel / mobile collapsible drawer (DDD Count & Tear Multiplier, Tears On Hand, Budget Summary, Run Controls) and Right panel (Earn/Spend segmented navigation for Tear Trades, Pies & Casseroles, and Shiny Skins).
+  - **Native Modals (`<dialog>`) & Notifications**: `#instructionsModal` (spoiler-aware dual-tab guide), `#customGoalModal`, `#goalCompleteConfirmModal`, `#spoilerGateModal`, `#dddNewRunModal`, floating `#scrollToTopBtn`, and `#toastNotification`.
+- **Embedded CSS**: Defined inside `<style>` tags in `<head>`. Uses CSS custom properties for dark fantasy color palettes, resource glows, and dynamically measured `--app-header-h` / `--mobile-header-h` offsets (`ResizeObserver`).
 - **Embedded Base64 Assets**: Stored in JavaScript object `ICONS` as WebP Data URIs (`data:image/webp;base64,...`).
-- **State Store (`state`)**: A single global JavaScript object holding all reactive state:
+
+### Unified State Store & Persistence Engine
+- **Primary `localStorage` Key**: `idle_apoc_endgame_state_v1` (Schema Version `3`).
+- **Unified Payload Structure**:
   ```javascript
-  let state = {
-      onHand: { orbs: 0, flames: 0, crystals: 0, stars: 0 },
-      completedGoals: {},   // Map goal ID -> boolean
-      selectedGoals: {},    // Map goal ID -> boolean
-      pieLevel: 0,          // Nether Pie level (0-3)
-      bountyEnabled: false, // Bounty upgrade (+1 drop)
-      shinySkins: {         // Golden creature skin upgrades (+3 drop yield each)
-          netherling: false,
-          demon: false,
-          mountain: false
+  {
+      schemaVersion: 3,
+      activeModule: "nether",     // "nether" | "lesley" (forced to "nether" if !lesleysUnlocked)
+      lesleysUnlocked: false,     // Spoiler gate status
+      nether: {
+          onHand: { orbs: 0, flames: 0, crystals: 0, stars: 0 },
+          completedGoals: {},
+          selectedGoals: {},
+          pieLevel: 0,            // 0-3 (synced with lesleysPlace.pies.nether_pie.owned)
+          bountyEnabled: false,
+          shinySkins: {           // Synced with lesleysPlace.skins (netherling, nether_demon, nether_mountain)
+              netherling: false,
+              demon: false,
+              mountain: false
+          },
+          hideCompleted: false,
+          autoDeductOnAchieve: false,
+          activeCategory: "All",
+          searchQuery: "",
+          modifiersExpanded: true,
+          showMathDetails: false,
+          transientGoal: {
+              active: false,
+              collapsed: true,
+              trackProgress: true,
+              isComplementary: false,
+              cost: { orbs: 0, flames: 0, crystals: 0, stars: 0 },
+              creatures: { netherling: 0, demon: 0, mountain: 0 },
+              progress: { netherling: 0, demon: 0, mountain: 0 }
+          },
+          customGoals: []
       },
-      hideCompleted: false, // UI filter
-      autoDeductOnAchieve: false, // Auto-deduct costs from inventory on achieve
-      activeCategory: "All",// Category tab filter ("All", "Creatures", "Scrolls", "DDD", "Lesley", "Custom")
-      searchQuery: "",      // Checklist search text
-      modifiersExpanded: true,
-      transientGoal: {
-          active: false,
-          collapsed: true,  // Collapsed by default
-          trackProgress: true, // Live creature summon tracking
-          isComplementary: false, // Creature drops are surplus byproduct
-          cost: { orbs: 0, flames: 0, crystals: 0, stars: 0 },
-          creatures: { netherling: 0, demon: 0, mountain: 0 },
-          progress: { netherling: 0, demon: 0, mountain: 0 }
-      },
-      customGoals: []       // Reusable saved custom goals with progress tracking & complementary settings
-  };
+      lesleysPlace: {
+          dddCount: 1,
+          tearsOnHand: 0,
+          autoDeductOnPurchase: false,
+          trades: { /* chainId -> { planned, completed } */ },
+          pies: { /* pieId -> { owned, planned } */ },
+          skins: { /* skinId -> { owned, planned } */ },
+          ui: {
+              activeTab: "trades",
+              tradeCategory: "All",
+              pieCategory: "All",
+              skinFilter: "All",
+              skinSearch: "",
+              hideCompletedTrades: false,
+              hideMaxedPies: false
+          }
+      }
+  }
   ```
-- **Persistence Engine**: State is serialized to `localStorage` under key `idle_apoc_nether_costs_state_v2`. Backward compatibility is maintained via `sanitizeAndMergeState(parsed)`.
-- **PWA & Service Worker Caching Architecture (`sw.js`)**:
-  - **Navigation / HTML Documents (`Network-First`)**: Fetches fresh HTML over network to ensure newly deployed releases are applied immediately on app launch or refresh, caching the response and falling back to cache when offline.
-  - **Static Assets (`Cache-First`)**: Embedded icons, manifest, and font assets are served instantly from cache, falling back to network.
-  - **Liveness & Auto-Update**: `reg.update()` is called on every page load to detect `sw.js` changes immediately. When a new service worker installs, `skipWaiting()` and `clients.claim()` activate it, and `controllerchange` automatically reloads the page to present the new version.
-  - **Cache Versioning**: `CACHE_NAME` in `sw.js` matches the current release (`nether-calc-cache-vX.Y.Z`).
+- **Sanitization & Automatic Migration**:
+  - `sanitizeAndMergeState(parsed)` and `sanitizeAndMergeLpState(parsed)` guarantee clean defaults and schema forward/backward compatibility.
+  - On first load without `idle_apoc_endgame_state_v1`, `loadStateFromLocalStorage()` automatically migrates same-origin legacy data from `idle_apoc_nether_costs_state_v2` and/or standalone beta `idle_apoc_lesleys_place_state_v1` (auto-unlocking Lesley's Place if legacy Lesley data exists, and preserving Lesley-only state without clobbering it).
+- **Unified JSON Backups**:
+  - **Export**: Downloads `endgame_planner_backup.json` containing the full `schemaVersion: 3` payload.
+  - **Import**: Auto-detects unified `schemaVersion: 3` backups as well as legacy `nether_costs_backup.json` (`v2`) backups.
+
+### Bidirectional Cross-Module Synchronization
+Three shared progression elements stay synchronized in real time via `syncNetherToLesley(sourceType)` and `syncLesleyToNether(sourceType)`:
+1. **Nether Tear Trades (12 tiers)**: `lesley_flames_100`..`lesley_stars_50` in Nether Calculator ↔ `lpState.trades.nether` (`completed` / `planned`) in Lesley's Place.
+2. **Nether Pie (`0–3`)**: `state.pieLevel` ↔ `lpState.pies.nether_pie.owned`.
+3. **Nether Shiny Skins**: `state.shinySkins` (`netherling`, `demon`, `mountain`) ↔ `lpState.skins` (`netherling`, `nether_demon`, `nether_mountain`).
+
+### Dual-URL CloudFlare Pages & PWA Architecture (`_redirects`, `manifest.json`, `sw.js`)
+- **Single Repo / Dual Domain**: Both `https://idleplanner.turbofool.com` (primary) and `https://idle-apocalypse-nether-calculator.pages.dev` (legacy, active indefinitely) point to the same CloudFlare Pages deployment.
+- **Same-Origin `200` Rewrites (`_redirects`)**:
+  - `/`, `/endgame`, `/endgame/`, `/nether_costs`, `/nether_costs/`, `/nether_costs.html`, `/lesleys_place`, `/lesleys_place/`, and `/lesleys_place.html` all rewrite with HTTP `200` to `/endgame_planner.html`.
+  - Avoiding cross-origin `301`/`302` redirects preserves existing users' `localStorage` and installed PWAs on the legacy domain.
+- **Web App Manifest (`manifest.json`)**:
+  - Uses `"start_url": "/"` and `"scope": "/"` with root-relative icon paths (`/assets/icon-192.png`, `/assets/icon-512.png`), functioning identically on both domains and across trailing-slash routes.
+- **Service Worker (`sw.js`)**:
+  - Registered at root scope (`navigator.serviceWorker.register('/sw.js', { scope: '/' })`) only over `http:`/`https:` so standalone `file://` usage never throws registration errors.
+  - **Pre-cache (`CACHE_NAME = 'endgame-planner-cache-v2.0.0'`)**: Pre-caches `/`, `/endgame_planner.html`, `/endgame`, `/nether_costs`, `/manifest.json`, and PWA icons, normalizing any redirected responses (`normalizeResponse`) so CloudFlare Pages Pretty URLs redirects never fail `cache.put()`.
+  - **Navigation / HTML (`Network-First`)**: Fetches fresh HTML over network on launch/refresh, updates cache safely, and falls back offline across `/`, `/endgame_planner.html`, `/endgame`, `/nether_costs`, and `/lesleys_place` (with `{ ignoreSearch: true }` matching).
+  - **Static Assets (`Cache-First`)**: Serves icons, manifest, and cached fonts instantaneously with network fallback.
+  - **Auto-Update**: Calls `reg.update()` on page load; activates immediately via `skipWaiting()` + `clients.claim()` and reloads cleanly on `controllerchange`.
 
 ---
 
-## 🧮 3. Cascading Summon Math Algorithm
+## 🧮 3. Mathematical Models
 
-The core engine `calculateCosts()` computes resource requirements using top-down deficit resolution, factoring in both target resources and minimum creature summon requirements:
+### A. Nether Cascading Summon Engine (`calculateCosts()`)
 
-### 1. Dynamic Drop Rates Calculation
+#### 1. Dynamic Drop Rates
 For each creature type $c$:
 $$\text{Drop Yield}(c) = \text{BaseDrop}(c, \text{Level}) + \text{PieLevel} + (\text{BountyEnabled} ? 1 : 0) + (\text{ShinySkin}(c) ? 3 : 0)$$
 
 - **Netherling Base Drops**: Lvl 1: 3, Lvl 2: 5, Lvl 3: 7 (Drops: Flames)
 - **Nether Demon Base Drops**: Lvl 1: 2, Lvl 2: 3, Lvl 3: 4 (Drops: Crystals)
 - **Nether Mountain Base Drops**: Lvl 1: 1, Lvl 2: 2 (Drops: Stars)
-- **Shiny Skin Bonus**: +3 to drop yield for each creature with shiny skin enabled.
+- **Shiny Skin Bonus**: +3 drop yield per creature with shiny skin enabled.
 
 *Note: Creature levels automatically upgrade when the user marks their respective level goals as "Achieved" in the checklist.*
 
-### 2. Top-Down Deficit & Summon Cascade
+#### 2. Top-Down Deficit & Summon Cascade
 1. **Target Goal & Creature Aggregation**:
    - Sum `orbs`, `flames`, `crystals`, `stars` across all selected standard goals, saved custom goals, and active Quick Target.
    - Sum remaining target creature requirements across active targets:
-     For each creature $c$:
      $$\text{Remaining Target}(c) = \max(0, \text{Target}(c) - (\text{TrackProgress} ? \text{Progress}(c) : 0))$$
-     This guarantees that as creatures are summoned via `+Summon`, the remaining creature requirement decrements in real time, preventing resource requirement spikes.
 2. **Stars Deficit $\rightarrow$ Mountain Summons**:
    $$\text{Star Deficit} = \max(0, \text{Target Stars} - \text{OnHand Stars})$$
    $$\text{Mountains For Stars} = \lceil \text{Star Deficit} / \text{Mountain Yield} \rceil$$
@@ -142,6 +197,16 @@ $$\text{Drop Yield}(c) = \text{BaseDrop}(c, \text{Level}) + \text{PieLevel} + (\
    $$\text{Total Orbs Needed} = \text{Target Orbs} + \text{Demon Orbs Cost} + \text{Netherling Orbs Cost}$$
    $$\text{Orb Deficit} = \max(0, \text{Total Orbs Needed} - \text{OnHand Orbs})$$
 
+### B. Lesley's Place Tear Economy
+- **Tear Trade Multiplier**:
+  $$\text{Multiplier} = \min(\max(1, \text{DDD Count}), 10)$$
+- **Sequential Trade Chains**: 7 chains (Soul, Time, Nether, Champion, Dark Energy, Apocalypse Damage, Gem; 167 base Tears total). Marking tier $k$ as Planned or Completed cascades sequentially through tiers $1..k$.
+- **Pies & Casseroles**: 21 Pies across 5 categories (18,277 total Tears) with sequential level unlocking, `# Shinies` requirement indicators, and optional `Auto-deduct Tears on Purchase`.
+- **Shiny Skins**: 27 Skins (2,055 total Tears) with Planned / Owned tracking and optional auto-deduct.
+- **Projected Tear Budget**:
+  $$\text{Projected Tears} = \text{Tears On Hand} + \text{Planned Uncompleted Trade Tears}$$
+  $$\text{Surplus / Deficit} = \text{Projected Tears} - (\text{Planned Pie Tears} + \text{Planned Skin Tears})$$
+
 ---
 
 ## 🎨 4. UI & Design System Standards
@@ -161,61 +226,24 @@ $$\text{Drop Yield}(c) = \text{BaseDrop}(c, \text{Level}) + \text{PieLevel} + (\
 - **Body Text**: `'Plus Jakarta Sans', sans-serif` (Modern sans-serif)
 - **Numbers / Digits**: `'Space Mono', monospace` (Clean, aligned numbers)
 
-### Control Features & Modern Web Architecture
-1. **Header Toolbar**:
-   - `Instructions`: Opens the native semantic modal dialog (`<dialog id="instructionsModal">`) using `.showModal()` with `::backdrop` styling and native `Esc`/backdrop-click dismissal.
-   - `Export`: Downloads current state as `nether_costs_backup.json`.
-   - `Import`: Loads state from a JSON backup file.
-   - `Reset`: Clears state with user confirmation.
-2. **Creature Action Buttons (`+` / `-`) & Live Progress Tracking**:
-   - Located inside each creature card in **Creature Summons & Yields** (unified inside Nether Requirements).
-   - `+` (Summon): Deducts creature costs and adds drop yields to on-hand inventory. When tracked custom goals are active, simultaneously increments creature progress on all active tracked goals.
-   - `-` (Undo): Refunds creature costs and deducts drop yields from on-hand inventory, and decrements progress on tracked custom goals.
-   - Dynamic `title` tooltips and descriptive `aria-label`s list exact costs and yields based on current modifier state.
-3. **Custom Goal Real-Time Tracking & Steppers**:
-   - **Live Progress Bars & Steppers**: Goal cards with creature requirements feature integrated progress bars (`role="progressbar"`) and `[-]` / `[+]` stepper buttons for fine-tuning.
-   - **Simultaneous Multi-Goal Dispatch**: When multiple active custom goals require the same creature type, summoning increments progress across all of them concurrently.
-   - **Goal Completion Confirmation Modal (`#goalCompleteConfirmModal`)**: When a summon or stepper action would bring the final creature requirement of a tracked custom goal to 100%, a native confirmation modal appears prompting the user to confirm completion and reset progress.
-   - **Complementary / Surplus Goals**: Custom goals can be designated as complementary, meaning creature drops are surplus byproducts and are not consumed/deducted upon completion.
-   - **Seamless Re-Targeting**: Clicking "Target" on an already-achieved custom goal automatically unchecks Achieved (refunding any auto-deducted costs if enabled) and re-activates the goal as an active target.
-4. **Auto-Deduct on Goal Achievement**:
-   - Accessible checkbox toggle in the checklist toolbar: `[ ] Auto-deduct on achieve`.
-   - When checking a goal as achieved: automatically subtracts resource costs from on-hand inventory down to 0 (floored at 0, displaying a warning toast if inventory was insufficient).
-   - When unchecking (undo): refunds the exact resource cost back to inventory.
-   - Creature summon costs are not double-deducted on custom goal completion since summon materials were already deducted live.
-5. **Upgrades & Modifiers Panel**:
-   - **Nether Pie & Bounty**: Sliders and toggles to dynamically adjust creature drop rates.
-   - **Creature Upgrade Levels**: Segmented pill selectors (`[1][2][3]` for Netherlings & Demons, `[1][2]` for Mountains) with real-time base drop badges.
-   - **Shiny Skins (Golden Upgrades)**: Checkbox toggle (`✨ Shiny (+3)`) for each creature, granting an additional +3 to cumulative drop yields when checked.
-   - **Bidirectional Goal Synchronization**: Syncs creature levels bidirectionally between modifiers panel and checklist goals.
-6. **Action Plan, Sequential Roadmap & Deficits Summary**:
-   - **Renamed Deficits Header**: Labeled `Additional resources needed for goal(s):` displaying four real-time deficit counters.
-   - **Prominent Status Banners**:
-     - **Goal Not Yet Reachable** (`deficits.orbs > 0`): High-visibility warning banner.
-     - **Goal Achievable!** (`deficits.orbs === 0` with summons needed): High-visibility success banner.
-     - **Goal Ready to Claim!** (`deficits.orbs === 0` with 0 summons needed): High-visibility success banner.
-
-   - **Chronological Action Roadmap**: Numbered sequential steps guiding the player from lowest tier to highest tier (Step 1: Netherlings $\rightarrow$ Step 2: Demons $\rightarrow$ Step 3: Mountains $\rightarrow$ Final Step: Claim Goal).
-   - **Collapsible Detailed Math Breakdown**: Text toggle button (`Show/Hide Detailed Math Breakdown`) revealing step-by-step arithmetic rewritten in natural human-friendly language without dry "Deficit:" labels. Remembers expanded/collapsed preference across sessions in `localStorage`.
-7. **Custom Goals & Controls**:
-   - **Quick Target**: Collapsible card above checklist for immediate calculations without saving. Features Target toggle, Clear button, and "Save as Goal..." shortcut (which cleanly untargets and clears Quick Target to prevent double-counting).
-     - **Track Summon Progress**: When checked, summoning creatures increments Quick Target progress in real-time, reducing remaining deficits, displaying interactive progress bars with `[-]` / `[+]` steppers on the card, and triggering completion confirmation upon the final summon.
-     - **Complementary Goal Option**: Checkbox to designate Quick Target as complementary (surplus drops not consumed), which transfers automatically when clicking "Save as Goal...".
-     - **Badges**: Displays `[Tracking]` and `[Surplus]` indicators alongside the `[Active]` / `[Inactive]` status badge in the card header when enabled, styled as vertically center-aligned pills with uniform height and baseline alignment.
-   - **Saved Custom Goals**: Reusable user-defined goals filtered under `"Custom"` category tab. Supports creating via "+ Add Custom Goal" button or saving transient inputs. Includes individual editing and deletion with confirmation.
-   - **Modal Form Layout**: Options checkboxes styled with `.modal-checkbox-row` (`white-space: normal; align-items: flex-start;`) and `.modal-dialog` with `overflow-x: hidden;` preventing text clipping and horizontal scrollbars.
-   - **Dual Cost & Creature Badges**: Goal cards display non-zero resource badges (Orbs, Flames, Crystals, Stars) and non-zero creature badges (Netherlings, Demons, Mountains).
-   - **Mobile-Responsive Checklist Toolbar**: Full-width search input on mobile viewports, full-width `+ Add Custom Goal` button, and wrapped `.search-checkboxes` container (`flex-wrap: wrap; white-space: normal;`) allowing "Hide Completed" and "Auto-deduct on achieve" to fit any screen size (from 320px up) without horizontal overflow.
-   - **Mobile Layout Hardening**: Header toolbar wraps gracefully, creature grids adapt down to narrow phone displays without blowout, and notifications constrain to viewport bounds.
-8. **Modern CSS & Accessibility (A11y)**:
-   - **`color-scheme: dark`**: Informs UA inputs, native scrollbars, and browser UI of the dark fantasy theme.
-   - **Standard Scrollbars**: `scrollbar-color: #2b1f3c #09070c;` and `scrollbar-width: thin;` with `@supports not (scrollbar-color: auto)` fallback for legacy WebKit.
-   - **Typography Layout**: `text-wrap: balance;` on headings (`h1-h4`) and `text-wrap: pretty;` on instructional body copy.
-   - **Reduced Motion**: `@media (prefers-reduced-motion: reduce)` dampens glow animations and transition durations.
-   - **Keyboard Navigation**: Glowing `:focus-visible` ring across all interactive buttons, inputs, and tabs.
-   - **Screen Reader Announcements**: `#toastNotification` configured with `role="status"` and `aria-live="polite"`.
-   - **Mobile Inputs**: On-hand inventory numeric fields specify `type="number"`, `inputmode="numeric"`, `step="1"`, `min="0"`, and `pattern="[0-9]*"`.
-   - **On-Hand Inventory Card Layout**: Inventory cards utilize a dedicated full-width input row (`.card-input-row`) above a balanced stepper button row (`[-10] [-1] [+1] [+10]`), completely preventing digit truncation or clipping for 3-, 4-, and 5-digit counts across all display scales and desktop viewports. Inputs include resource-matched focus rings, glowing accents, and `onfocus="this.select()"` for quick edits.
+### Key UX & Modern Web Architecture Highlights
+1. **Header Mode Switcher & Spoiler Gate**:
+   - Persistent `[Nether Calculator | Lesley's Place]` mode switcher in `.header`.
+   - Clicking **Lesley's Place** before unlocking opens `<dialog id="spoilerGateModal">`; confirming persists `lesleysUnlocked: true` and reveals the Lesley's Place tab inside `#instructionsModal` plus a `Lock Spoiler` button.
+2. **Nether Calculator Controls**:
+   - Interactive `+` / `-` summon buttons with live progress tracking across Quick Target and Saved Custom Goals (`#goalCompleteConfirmModal` on completion).
+   - Complementary / Surplus goal toggle, seamless re-targeting of achieved custom goals, and global `Auto-deduct on achieve` toggle.
+   - Bidirectional creature upgrade level pills (`[1][2][3]`), Nether Pie (`0–3`), Bounty (`+1`), and Shiny Skins (`+3`).
+   - Action Plan status banners, chronological summoning roadmap, and collapsible natural-language math breakdown.
+   - Full-width `.card-input-row` above balanced `[-10] [-1] [+1] [+10]` steppers preventing multi-digit truncation on all viewports.
+3. **Lesley's Place Mobile & Desktop UX**:
+   - Full-width 2-group **Earn** (`Tear Trades`) / **Spend** (`Pies & Casseroles`, `Shiny Skins`) segmented navigation at the top of the scrolling panel.
+   - Mobile (`<= 980px`) sticky budget strip (`#lp-mobile-header-ext`) with scroll-hide hysteresis and transition lockout, collapsible DDD & Plan drawer synced dynamically via `ResizeObserver` (`--app-header-h`, `--mobile-header-h`), and floating **Top** scroll-to-top button across both modes.
+   - **Activate DDD (New Run)** modal (`#dddNewRunModal`) increments DDD count, resets Lesley's Place run trades, and optionally resets Nether Calculator run-specific state while preserving permanent upgrades.
+4. **Legacy Domain Notice Banner**:
+   - Shown on legacy `pages.dev` hosts when `ENABLE_LEGACY_MIGRATION_BANNER = true`, recommending `idleplanner.turbofool.com` while reassuring users the legacy URL stays active indefinitely, with quick **Export Now** and permanent `×` dismiss buttons.
+5. **Accessibility & Modern CSS**:
+   - `color-scheme: dark`, standard `scrollbar-color` / `scrollbar-width` with WebKit fallback, `text-wrap: balance` / `pretty`, `@media (prefers-reduced-motion: reduce)`, `:focus-visible` glow rings, native `<dialog>` modals with backdrop click & `Esc` handling, `role="status"` / `aria-live="polite"` toasts, and numeric mobile input attributes.
 
 ---
 
@@ -223,51 +251,46 @@ $$\text{Drop Yield}(c) = \text{BaseDrop}(c, \text{Level}) + \text{PieLevel} + (\
 
 ### Versioning Format & Lifecycle
 Follow Semantic Versioning (`MAJOR.MINOR.PATCH`):
-- **Pre-Releases**: `vX.Y.Z-beta.N` (e.g., `v1.3.2-beta.1`) used on feature/dev iterations during testing phases.
-- **Production Releases**: Clean `vX.Y.Z` (e.g., `v1.3.1`) used for official, non-beta production releases merged to `main`.
+- **Pre-Releases**: `vX.Y.Z-beta.N` (e.g., `v2.0.0-beta.2`) used on `dev` during testing.
+- **Production Releases**: Clean `vX.Y.Z` (e.g., `v2.0.0`) used for official releases merged to `main`.
 
 ### Embedded Version Single Source of Truth
-The version string is declared in JavaScript at the top of the `<script>` tag in `nether_costs.html`:
+The version string is declared at the top of the `<script>` tag in `endgame_planner.html` and mirrored in `sw.js`:
 ```javascript
-const APP_VERSION = "v1.3.1";
+// endgame_planner.html
+const APP_VERSION = "v2.0.0";
+
+// sw.js
+const CACHE_NAME = 'endgame-planner-cache-v2.0.0';
 ```
-On page load (`DOMContentLoaded`), this value is assigned to the header element `<span id="app-version">`.
+On page load (`DOMContentLoaded`), `APP_VERSION` populates `<span id="app-version">`.
 
 ### Git Branching Model
-- **`main`**: Stable production release branch. Holds official non-beta releases tagged with clean semantic tags (e.g. `v1.0.0`).
-- **`dev`**: Active feature development and pre-release testing branch (`-beta.N` tags).
+- **`main`**: Stable production release branch (deployed to both `idleplanner.turbofool.com` and `idle-apocalypse-nether-calculator.pages.dev`). Tagged with clean annotated SemVer tags (e.g., `v2.0.0`).
+- **`dev`**: Active feature development and pre-release testing branch (`-beta.N` versions).
 
 ### Multi-Workstation & Multi-IDE Synchronization Policy
-Because development and agent management occur across multiple computers and IDEs:
-1. **New Conversation Check**: Always run `git fetch origin` and check `git status` when initiating a new session or switching workstations/IDEs.
-2. **Inactivity / Resumption Check**: Check `git fetch origin` before initiating a new round of changes if significant time has elapsed (>1–2 hours) since the last local interaction.
-3. **Reconciliation**: If remote commits are present on `origin/dev`, pull/fast-forward before making local modifications to avoid divergence or merge conflicts.
+1. **New Conversation Check**: Always run `git fetch origin` and check `git status` when starting a session.
+2. **Inactivity / Resumption Check**: Run `git fetch origin` before starting a major modification batch after inactivity (>1–2 hours).
+3. **Reconciliation**: Fast-forward or reconcile with user awareness if remote commits exist on `origin/dev`.
 
-### Release Workflow & Documentation Standards
-Whenever preparing a new version release:
-1. **Version Promotion**:
-   - For pre-releases: set `const APP_VERSION = "vX.Y.Z-beta.N";`
-   - For official production releases: promote to `const APP_VERSION = "vX.Y.Z";` (removing pre-release suffixes).
-2. **Commit and Push to Dev**:
-   ```bash
-   git checkout dev
-   git add nether_costs.html PROJECT_MASTER.md
-   git commit -m "Promote version to vX.Y.Z"
-   git push origin dev
-   ```
-3. **Merge to Main**:
+### Release Workflow
+1. **Version Promotion**: Update `APP_VERSION` in `endgame_planner.html` and `CACHE_NAME` in `sw.js` to `vX.Y.Z`.
+2. **Verify & Commit on `dev`**:
+   - Run math verification, Base64 verification, and browser/PWA checks.
+   - Commit finalized code + documentation (`README.md`, `PROJECT_MASTER.md`, `GEMINI.md`) to `dev` and push `origin dev`.
+3. **Merge to `main`**:
    ```bash
    git checkout main
    git merge dev
    git push origin main
    ```
-4. **Create & Push Release Tag**:
+4. **Tag & Publish GitHub Release**:
    ```bash
    git tag -a vX.Y.Z -m "Release vX.Y.Z"
    git push origin vX.Y.Z
    ```
-5. **Release Notes Documentation**:
-   - Generate a Markdown release notes document (`release_notes_vX.Y.Z.md`) detailing new features, architectural improvements, and bug fixes for GitHub release publishing.
+   Publish a GitHub Release for `vX.Y.Z` with release notes and `endgame_planner.html` attached as a direct standalone download.
 
 ---
 
@@ -275,55 +298,46 @@ Whenever preparing a new version release:
 
 ### Modifying Image Assets
 If game icon WebP images in `assets/` are replaced or updated:
-1. Execute the PowerShell injection script in the project root:
+1. Run the Base64 injection script from the repository root:
    ```powershell
    powershell -File scratch/inject_base64.ps1
    ```
-2. Verify the Base64 encoding integrity:
+2. Verify binary hash integrity against `endgame_planner.html`:
    ```powershell
    powershell -File scratch/verify_base64.ps1
    ```
 
-### Key Functions Reference (`nether_costs.html`)
+### Key Functions Reference (`endgame_planner.html`)
 | Function | Description |
 | :--- | :--- |
-| `calculateCosts()` | Solves cascading creature summons and resource deficits. |
+| `calculateCosts()` | Solves cascading Nether creature summons and resource deficits. |
 | `getCreatureStats(key)` | Computes creature level and current drop yield including modifiers. |
-| `summonCreature(key, multiplier)` | Executes summon (`multiplier=1`) or undo (`multiplier=-1`) inventory math. |
-| `renderInventory()` | Re-renders On-Hand Resources cards. |
-| `renderUpgradesPanel()` | Re-renders Modifiers and Creature Drop Yields cards with buttons/tooltips. |
-| `renderCalculatorSummary()` | Re-renders Nether Requirements output, deficits, and cascade math log. |
-| `renderGoalsList()` | Re-renders Target Goals Checklist grid with filter/search state. |
-| `openInstructions()` / `closeInstructions()` | Controls display state of `#instructionsModal`. |
-| `showToast(msg)` | Displays temporary action feedback banner at bottom right. |
-
-### Antigravity Agent & Modern Web Standards
-- Project rules and AI coding agent guidelines are defined in `GEMINI.md`.
-- Multi-device git check policies (session start and elapsed time checks) ensure seamless handoffs between workstations.
-- Always consult `modern-web-guidance` (`npx.cmd -y modern-web-guidance@latest search "<query>"`) prior to web UI implementations.
-- Changes must be targeted to the `dev` branch only, unless explicit release merge to `main` is requested.
-- `PROJECT_MASTER.md` must be updated on all functional, mathematical, and UI changes.
+| `summonCreature(key, multiplier)` | Executes summon (`+1`) or undo (`-1`) inventory & tracked custom-goal progress math. |
+| `renderInventory()` / `renderUpgradesPanel()` / `renderCalculatorSummary()` / `renderGoalsList()` | Re-renders Nether Calculator panels. |
+| `renderLpAll()` / `renderTrades()` / `renderPies()` / `renderSkins()` | Re-renders Lesley's Place budget, trades, pies, and skins panels. |
+| `syncNetherToLesley(sourceType)` / `syncLesleyToNether(sourceType)` | Keeps shared Nether Trades, Nether Pie, and Nether Shiny Skins synchronized across modules. |
+| `applyModuleVisibility()` / `switchModule(mod)` | Controls header mode switcher and `#spoilerGateModal` unlock gate. |
+| `checkLegacyDomainBanner()` / `dismissLegacyBanner()` | Controls primary URL notice banner on legacy `pages.dev` hosts. |
+| `loadStateFromLocalStorage()` / `saveStateToLocalStorage()` | Manages unified `idle_apoc_endgame_state_v1` persistence and one-time legacy state migration. |
+| `exportData()` / `importData(event)` | Handles unified JSON backup export and backward-compatible import. |
+| `openInstructions()` / `closeInstructions()` | Controls spoiler-aware `#instructionsModal`. |
+| `showToast(msg)` | Displays accessible status toast notification. |
 
 ---
 
-## 🗺️ 7. Roadmap & Upcoming Integration
+## 📜 7. Version History
 
-### Lesley's Place Planner (`lesleys_place.html`)
-The **Lesley's Place Planner** (developed in `TurboFool/lesleys_place_planner`, currently `v0.1.0-beta.2`) is hosted in the repository root alongside `nether_costs.html` for public beta testing prior to full integration into this project.
-
-- **Current Beta Scope (`lesleys_place.html`)**:
-  - **Doomsday Device (DDD) & Tear Multiplier**: Tracks DDD count with automatic $\min(\max(1, \text{DDD}), 10)$ Tear Trade multiplier and an "Activate DDD (New Run)" reset flow.
-  - **Earn / Spend Navigation & Mobile UX**: Full-width 2-group segmented bar distinguishing **Earn** (`Tear Trades`) from **Spend** (`Pies & Casseroles`, `Shiny Skins`), pinned in the mobile top bar (`<= 980px`) alongside a hovering budget bar and a collapsible `DDD & Plan` drawer.
-  - **Tear Trades**: 7 sequential trade chains (Soul, Time, Nether, Champion, Dark Energy, Apocalypse Damage, Gem; 167 base Tears total) with cascading Planned / Completed state tracking.
-  - **Pies & Casseroles**: 21 Pies across 5 categories (18,277 total Tears) with sequential level unlocking, `# Shinies` requirement status badges, and `Auto-deduct Tears on Purchase`.
-  - **Shiny Skins**: 27 Skins (2,055 total Tears) with Planned / Owned tracking, search/filter controls, and auto-deduct support.
-  - **Budget & Persistence**: Real-time Tears Budget & Affordability summary, JSON Export/Import, and `localStorage` persistence (`idle_apoc_lesleys_place_state_v1`).
-- **Planned Post-Beta Integration Milestones**:
-  1. **Unified Navigation**: Link `nether_costs.html` and `lesleys_place.html` as sibling pages within a shared navigation header.
-  2. **Shared Visual Assets**: Embed matching WebP/SVG icons from `assets/` into `lesleys_place.html` using the same Base64 Data URI architecture.
-  3. **PWA & Offline Caching**: Register `lesleys_place.html` in `sw.js` and `manifest.json` for full offline PWA support.
-  4. **Cross-Tool Modifier Sync (Optional)**: Evaluate syncing shared progression (e.g., Shiny Skins and Nether Pie levels) between `idle_apoc_nether_costs_state_v2` and `idle_apoc_lesleys_place_state_v1`.
+- **`v2.0.0`** *(Production Release)*:
+  - Unified **Nether Costs Calculator** and **Lesley's Place Planner** into a single self-contained app: **Idle Apocalypse - Endgame Planner** (`endgame_planner.html`).
+  - Added header mode switcher, `<dialog>` spoiler gate, spoiler-aware dual-tab instructions, and bidirectional sync for Nether Trades, Nether Pie, and Nether Shiny Skins.
+  - Added DDD Activate New Run workflow with optional Nether run reset.
+  - Migrated to unified `localStorage` (`idle_apoc_endgame_state_v1`) with automatic one-time migration from legacy Nether v2 and beta Lesley v1 keys, plus backward-compatible unified JSON backups (`endgame_planner_backup.json`).
+  - Established `https://idleplanner.turbofool.com` as the primary URL while keeping `https://idle-apocalypse-nether-calculator.pages.dev` active indefinitely with CloudFlare `_redirects` `200` rewrites (`/`, `/endgame`, `/nether_costs`, `/lesleys_place`), root-scoped dual-URL PWA support (`manifest.json` + `sw.js`), and a reassuring dismissible primary URL banner on legacy hosts.
+  - Removed standalone `lesleys_place.html` beta preview file in favor of seamless `_redirects` rewrite into `endgame_planner.html`.
+- **`v1.3.1`**: Fixed desktop 3-digit On-Hand Resources truncation via dedicated `.card-input-row` layout.
+- **`v1.3.0`**: Added Quick Target progress tracking, complementary goal toggle, mobile checklist toolbar responsiveness, and seamless custom goal re-targeting.
+- **`v1.0.0` – `v1.2.0`**: Initial Nether Costs Calculator, PWA support, Shiny Skins, Custom Goals, Auto-Deduct, and Action Plan roadmap.
 
 ---
 
-*This document serves as the permanent specification for the Idle Apocalypse Nether Costs Calculator project.*
+*This document serves as the permanent specification for the Idle Apocalypse - Endgame Planner project.*
