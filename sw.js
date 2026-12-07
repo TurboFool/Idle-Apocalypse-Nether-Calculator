@@ -1,12 +1,24 @@
-const CACHE_NAME = 'endgame-planner-cache-v2.0.0-beta.2';
+const CACHE_NAME = 'endgame-planner-cache-v2.0.0';
 const ASSETS_TO_CACHE = [
-  './endgame_planner.html',
-  './endgame',
-  './nether_costs',
-  './manifest.json',
-  './assets/icon-192.png',
-  './assets/icon-512.png'
+  '/',
+  '/endgame_planner.html',
+  '/endgame',
+  '/nether_costs',
+  '/manifest.json',
+  '/assets/icon-192.png',
+  '/assets/icon-512.png'
 ];
+
+// Build a clean Response with redirected=false so Cache.put() and navigation responses never fail
+async function normalizeResponse(response) {
+  if (!response.redirected) return response;
+  const body = await response.blob();
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers
+  });
+}
 
 // Helper to cache an asset, resolving redirects to prevent cache.put from throwing
 async function cacheAsset(cache, url) {
@@ -15,17 +27,7 @@ async function cacheAsset(cache, url) {
     if (!response.ok) {
       throw new Error(`Bad response status: ${response.status}`);
     }
-
-    let responseToCache = response;
-    if (response.redirected) {
-      const body = await response.blob();
-      responseToCache = new Response(body, {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers
-      });
-    }
-
+    const responseToCache = await normalizeResponse(response);
     await cache.put(url, responseToCache);
   } catch (err) {
     console.warn(`[Service Worker] Failed to cache ${url}:`, err);
@@ -62,10 +64,10 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Helper to check multiple cache keys sequentially
-async function matchCacheKeys(keys) {
+// Helper to check multiple cache keys sequentially (ignoring query params for offline resilience)
+async function matchCacheKeys(keys, ignoreSearch = false) {
   for (const key of keys) {
-    const response = await caches.match(key);
+    const response = await caches.match(key, ignoreSearch ? { ignoreSearch: true } : undefined);
     if (response) return response;
   }
   return null;
@@ -82,19 +84,25 @@ self.addEventListener('fetch', (event) => {
 
   const isLegacyOrAppHtml =
     path === '/' ||
-    path.endsWith('/endgame') ||
-    path.endsWith('/endgame/') ||
-    path.endsWith('/endgame_planner.html') ||
-    path.endsWith('/nether_costs') ||
-    path.endsWith('/nether_costs/') ||
-    path.endsWith('/nether_costs.html');
+    path === '/endgame' ||
+    path === '/endgame/' ||
+    path === '/endgame_planner' ||
+    path === '/endgame_planner/' ||
+    path === '/endgame_planner.html' ||
+    path === '/nether_costs' ||
+    path === '/nether_costs/' ||
+    path === '/nether_costs.html' ||
+    path === '/lesleys_place' ||
+    path === '/lesleys_place/' ||
+    path === '/lesleys_place.html';
 
   let cacheKeys = [event.request];
   if (isLegacyOrAppHtml) {
     cacheKeys = [
       event.request,
-      new URL('/endgame', url.origin).href,
+      new URL('/', url.origin).href,
       new URL('/endgame_planner.html', url.origin).href,
+      new URL('/endgame', url.origin).href,
       new URL('/nether_costs', url.origin).href
     ];
   }
@@ -104,18 +112,18 @@ self.addEventListener('fetch', (event) => {
   if (isNavigation) {
     event.respondWith(
       fetch(event.request)
-        .then((networkResponse) => {
+        .then(async (networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
-            const responseToCache = networkResponse.clone();
+            const responseToCache = await normalizeResponse(networkResponse.clone());
             caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseToCache).catch(err => {
+              cache.put(event.request, responseToCache).catch((err) => {
                 console.warn('[Service Worker] Navigation cache put failed:', err);
               });
             });
           }
           return networkResponse;
         })
-        .catch(() => matchCacheKeys(cacheKeys))
+        .catch(() => matchCacheKeys(cacheKeys, true))
     );
     return;
   }
@@ -127,11 +135,11 @@ self.addEventListener('fetch', (event) => {
         return cachedResponse;
       }
 
-      return fetch(event.request).then((networkResponse) => {
+      return fetch(event.request).then(async (networkResponse) => {
         if (networkResponse && networkResponse.status === 200 && event.request.url.startsWith('http')) {
-          const responseToCache = networkResponse.clone();
+          const responseToCache = await normalizeResponse(networkResponse.clone());
           caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache).catch(err => {
+            cache.put(event.request, responseToCache).catch((err) => {
               console.warn('[Service Worker] Dynamic cache put failed:', err);
             });
           });

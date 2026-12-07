@@ -1,66 +1,77 @@
-# Idle Apocalypse - Nether Costs Calculator
+# Idle Apocalypse - Endgame Planner
 
-A premium, self-contained, and offline-ready companion tool for the mobile game *Idle Apocalypse*. This tool helps you calculate the cascading summoning costs of Nether Creatures (Netherlings, Demons, and Mountains) required to achieve your target goals (Scrolls, Doomsday Device upgrades, and Lesley's trades).
+A self-contained, offline-ready Progressive Web App (PWA) companion for the mobile game *Idle Apocalypse*.
+
+**Idle Apocalypse - Endgame Planner** (`v2.0.0`) unifies the **Nether Costs Calculator** and the **Lesley's Place Planner** into a single zero-dependency HTML application—helping you plan cascading Nether Creature summons, Doomsday Device (DDD) runs, Tear Trades, Pies & Casseroles, and Shiny Skins.
+
+- **Primary URL**: https://idleplanner.turbofool.com
+- **Legacy URL** *(remains active indefinitely)*: https://idle-apocalypse-nether-calculator.pages.dev
 
 ---
 
 ## 🚀 Features
 
-- **Cascading Summon Engine**: Automatically computes how many of each creature you need to summon to cover resource costs, counting downstream requirements (e.g., how many Netherlings are needed to produce the Flames for Demon summons, and how many Demons are needed to produce the Crystals for Mountain summons).
-- **Action Plan & Sequential Roadmap**: Context-aware status banners ("Goal Achievable!" vs "You still need X Nether Orbs to meet your goal") paired with a chronological, step-by-step roadmap detailing the exact order and yields of creature summons needed to reach your target.
-- **Two-Way Creature Upgrade Levels & Shiny Skins**: Select creature levels (`[1][2][3]`) directly in the Upgrades & Modifiers panel with instant bidirectional sync to checklist goals, plus toggleable **Shiny Skins** (+3 drop yield each) for Netherlings, Demons, and Mountains.
+### Nether Costs Calculator
+- **Cascading Summon Engine**: Automatically computes how many Netherlings, Demons, and Mountains you need to summon to cover target costs, accounting for downstream resource chains (Flames for Demons, Crystals for Mountains, and total Orbs).
+- **Action Plan & Sequential Roadmap**: Context-aware status banners (*Goal Achievable!* vs *Goal Not Yet Reachable*) paired with a step-by-step roadmap detailing the exact summoning order, drop yields, and collapsible natural-language math breakdown.
+- **Two-Way Creature Upgrade Levels & Shiny Skins**: Select creature levels (`[1][2][3]`) directly in the Upgrades & Modifiers panel with bidirectional sync to checklist goals, plus toggleable **Shiny Skins** (`+3` drop yield each), **Nether Pie** (`0–3`), and **Bounty** (`+1`).
 - **Custom Goals Engine**:
-  - **Live Summon Progress Tracking**: Creature progress automatically increments when you use `+`/`-` creature summon buttons, reducing remaining creature requirements and preventing deficit surges. Cards include visual progress bars and manual `[-]` / `[+]` steppers.
-  - **Completion Confirmation & Reset**: Prompts the user before marking the goal achieved and resetting progress when the final summon target is reached.
-  - **Complementary / Surplus Goals**: Mark goals where creature drops (like Stars from Mountains) are surplus byproducts that remain in inventory rather than being consumed.
-  - **Quick Target**: Collapsible card for spur-of-the-moment calculations. Supports custom resource pools, creature summons, real-time summon progress tracking with interactive steppers, and complementary goal toggles, alongside Target toggling, Clear, and "Save as Goal..." shortcut.
-  - **Saved Custom Goals**: Reusable custom targets categorized under the **Custom** tab. Create, target, track, achieve, edit, and delete custom goals with persistent local storage.
-- **Auto-Deduct on Goal Achievement**: Global toggle in the checklist toolbar that automatically subtracts goal costs from on-hand resources upon achievement (flooring at 0 and alerting if inventory was insufficient) and refunds them if undone.
-- **Interactive Modifiers Card**: Supports custom inputs for your active **Nether Pie level** (0 to 3) and **Bounty upgrade** (+1 drop yield to all creatures) to adjust drop rates dynamically.
-- **Dynamic Creature Drop yields**: Displays current live creature drop numbers on a dedicated, glowing yields panel with interactive `+` and `-` summon buttons for live tracking.
-- **Progress Checklist**: Easily select which scrolls, upgrades, trades, or custom goals you are targeting. Mark them as **Achieved** to hide them from the checklist and dynamically update your permanent upgrades (like creature levels).
-- **Offline Persistence**: Saves your inventory numbers, target selections, custom goals, modifications, and completed items directly in your browser's local storage (`localStorage`). No servers, no sign-ups.
-- **Import / Export Backup**: Save your progress as a lightweight `.json` backup file so you can transfer your checklist state between mobile devices, tablets, and desktops.
+  - **Live Summon Progress Tracking**: Summoning creatures via `+` / `-` automatically updates remaining progress on tracked goals with visual progress bars, manual steppers, and completion confirmation prompts.
+  - **Complementary / Surplus Goals**: Designate goals where creature drops remain as inventory surplus rather than being consumed.
+  - **Quick Target & Saved Custom Goals**: Plan ad-hoc combinations or save reusable custom targets under the **Custom** tab.
+- **Auto-Deduct on Goal Achievement**: Optional toolbar toggle that deducts resource costs from on-hand inventory when marking goals achieved (and refunds them if undone).
+
+### Lesley's Place Planner *(Spoiler-Gated Endgame Module)*
+- **Spoiler Gate**: Protected behind an opt-in confirmation modal so players who haven't reached Lesley's Place yet aren't spoiled. Can be re-locked anytime from the header.
+- **DDD Counter & Tear Multiplier**: Tracks Doomsday Device activations with automatic $\min(\max(1, \text{DDD}), 10)$ Tear Trade multiplier and an **Activate DDD (New Run)** reset workflow (optionally resetting Nether Calculator run-specific state while preserving permanent Pies and Shiny Skins).
+- **Earn vs. Spend Planning**:
+  - **Tear Trades (Earn)**: All 7 sequential trade chains (Soul, Time, Nether, Champion, Dark Energy, Apocalypse Damage, Gem; 167 base Tears) with cascading Planned / Completed tracking.
+  - **Pies & Casseroles (Spend)**: All 21 Pies across 5 categories (18,277 total Tears) with sequential level unlocking, `# Shinies` requirement indicators, and `Auto-deduct Tears on Purchase`.
+  - **Shiny Skins (Spend)**: All 27 Shiny Skins (2,055 total Tears) with Planned / Owned tracking, search/filter pills, and auto-deduct support.
+- **Bidirectional Cross-Module Sync**: Changes to the **12 Nether Tear Trades**, **Nether Pie (`0–3`)**, and **Nether Creature Shiny Skins** automatically stay synchronized between the Nether Calculator and Lesley's Place.
+
+### Offline-First, Privacy & PWA Support
+- **Installable PWA on Both Domains**: Install to home screen or desktop from either `idleplanner.turbofool.com` or `idle-apocalypse-nether-calculator.pages.dev` with full offline caching (`sw.js`) and automatic update detection.
+- **100% Local Persistence**: All state stays in your browser's `localStorage` (`idle_apoc_endgame_state_v1`) with automatic one-time migration from legacy `nether_costs` v2 and standalone `lesleys_place` v1 beta data on the same origin.
+- **Unified JSON Import / Export**: Export `endgame_planner_backup.json` to move data between devices or migrate from the legacy `pages.dev` domain to `idleplanner.turbofool.com`. Imports support both unified backups and legacy `nether_costs` v2 backups.
+- **Single-File Portable Download**: Download `endgame_planner.html` and open it directly via `file://` in any browser with zero server setup.
 
 ---
 
 ## 🛠️ How to Use
 
-1. **Launch the Calculator**:
-   Open [nether_costs.html](nether_costs.html) directly in any modern desktop or mobile web browser.
-2. **Input Inventory**:
-   Enter your current on-hand resources (**Orbs**, **Flames**, **Crystals**, **Stars**) in the inputs or use the quick increment buttons (+1, -1, etc.).
-3. **Set Upgrades**:
-   Adjust your active Nether Pie level and toggle the Bounty check in the *Upgrades & Modifiers* card to reflect your current in-game status.
-4. **Target Goals & Custom Targets**:
-   - Go through the checklist in the right-hand panel and click **Target** on any items you want to acquire. Filter by category (Creatures, Scrolls, DDD, Lesley, Custom) or search by name.
-   - Use the **Quick Target** card to plan custom combinations of resources and creature summons on the fly.
-   - Click **+ Add Custom Goal** or **Save as Goal...** to create permanent reusable custom targets.
-5. **Summoning Recommendations**:
-   The *Nether Requirements* panel will output exactly how many Netherlings, Demons, and Mountains you need to summon, along with a detailed step-by-step log of the calculation cascade.
-6. **Mark Achievements**:
-   When you purchase an upgrade in-game or achieve a goal, click **Achieved** on the card. This hides the card and automatically updates your creature levels (updating their base drop rates for future calculations).
+1. **Open the App**:
+   Visit https://idleplanner.turbofool.com (or open [endgame_planner.html](endgame_planner.html) locally in any modern desktop or mobile browser).
+2. **Nether Calculator Mode**:
+   - Enter your on-hand **Orbs**, **Flames**, **Crystals**, and **Stars**.
+   - Configure **Nether Pie**, **Bounty**, creature levels, and **Shiny Skins** in *Upgrades & Modifiers*.
+   - Click **Target** on standard goals, **Quick Target**, or **Saved Custom Goals** to see your summoning roadmap and orb deficit.
+   - Use `+` / `-` summon buttons and click **Achieved** as you progress.
+3. **Lesley's Place Mode**:
+   - Click the **Lesley's Place** tab in the header and confirm the spoiler prompt.
+   - Set your current **DDD** count and **Tears On Hand**, plan **Tear Trades** under *Earn*, and budget **Pies & Casseroles** or **Shiny Skins** under *Spend*.
+4. **Migrating from the Legacy URL**:
+   Because browser `localStorage` is scoped per domain, users moving from `idle-apocalypse-nether-calculator.pages.dev` to `idleplanner.turbofool.com` can click **Export** on the legacy site, open `https://idleplanner.turbofool.com`, and click **Import** (and optionally reinstall the PWA on the new address). The legacy URL remains active indefinitely for anyone who prefers not to move.
 
 ---
 
 ## 🔒 Security & Offline Architecture (Base64 Images)
 
 ### Why is there Base64 data inside the HTML file?
-The `nether_costs.html` file is designed as a **completely self-contained, single-file application**. 
-To ensure it can run 100% offline, load instantly, and never depend on third-party image hosts (which can break over time, go down, or track users), all graphical game assets (icons for resources and creatures) are embedded directly inside the HTML using **Base64 Data URIs** (e.g., `data:image/webp;base64,...`).
+`endgame_planner.html` is built as a **completely self-contained, single-file application**. To run 100% offline, load instantaneously, and avoid broken third-party image hosts, all in-app game icons (resources and creatures) are embedded directly inside the HTML as **Base64 Data URIs** (`data:image/webp;base64,...`).
 
 ### Is it safe?
-**Yes.** These Base64 strings are merely the raw binary byte arrays of the original WebP images encoded into ASCII text so the browser can render them inline. They do not run scripts, perform network requests, or execute code. 
+**Yes.** These Base64 strings are purely the raw binary bytes of the WebP image assets in `assets/` encoded as text so browsers render them inline. They do not execute code or make network calls.
 
 ### How to verify the images yourself
-For security-conscious users, the repository includes verification scripts in the `scratch/` folder to confirm that the Base64 data corresponds exactly to the raw image assets:
+The repository includes a PowerShell verification script in `scratch/`:
 
-1. Open a PowerShell command prompt in the project root.
-2. Run the verification script:
+1. Open PowerShell in the repository root.
+2. Run:
    ```powershell
    powershell -File scratch/verify_base64.ps1
    ```
-3. The script reads the raw WebP files in `assets/` and compares their binary hashes against the Base64 strings embedded inside `nether_costs.html`. It will print a confirmation that each matches the original asset exactly:
+3. The script hashes the raw WebP files in `assets/` and compares them directly against the embedded Base64 strings inside `endgame_planner.html`:
    ```text
    crystal matches expected base64 exactly.
    orb matches expected base64 exactly.
@@ -73,27 +84,20 @@ For security-conscious users, the repository includes verification scripts in th
 ## 📂 Project Structure
 
 ```text
-├── assets/                  # Original WebP game icons
-├── reference/               # Source materials and spreadsheets
-│   ├── Idle Apocalypse Nether Raw Data.xlsx  # Raw source data from the game
-│   └── code_sample.html     # Reference code template
-├── scratch/                 # Developer helper and math test scripts
+├── assets/                  # Source WebP game icons & PWA PNG icons (192/512)
+├── reference/               # Source game data spreadsheet & code reference
+│   ├── Idle Apocalypse Nether Raw Data.xlsx
+│   └── code_sample.html
+├── scratch/                 # Developer helper, asset verification & math test scripts
 │   ├── find_scrolls.ps1     # Parses wiki documents for scroll text
-│   ├── inject_base64.ps1    # Encodes assets/ and updates nether_costs.html
-│   ├── test_math.js         # JScript runner verifying cascade math calculations
-│   └── verify_base64.ps1    # Security verification script
-├── endgame_planner.html     # The self-contained, unified Endgame Planner application
-├── lesleys_place.html       # Standalone beta preview of Lesley's Place Planner
-├── _redirects               # CloudFlare Pages routing & legacy /nether_costs 200 rewrites
-├── manifest.json            # PWA manifest
-├── sw.js                    # PWA Service Worker
-├── GEMINI.md                # Antigravity developer rules & multi-device git policies
-├── PROJECT_MASTER.md        # Master technical specification & developer guide
-└── README.md                # Project documentation
+│   ├── inject_base64.ps1    # Encodes assets/ and updates endgame_planner.html
+│   ├── test_math.js         # Standalone cascade math verification runner
+│   └── verify_base64.ps1    # Security verification script comparing assets/ vs HTML
+├── endgame_planner.html     # Self-contained unified Endgame Planner application (v2.0.0)
+├── _redirects               # CloudFlare Pages 200 rewrites (/, /endgame, /nether_costs, /lesleys_place)
+├── manifest.json            # PWA Web App Manifest (start_url: "/", scope: "/")
+├── sw.js                    # PWA Service Worker (Network-First HTML, Cache-First assets)
+├── GEMINI.md                # Developer & AI agent standards
+├── PROJECT_MASTER.md        # Master technical specification & architecture guide
+└── README.md                # Public project documentation
 ```
-
----
-
-## 🗺️ Roadmap & Integration Status
-
-- **Unified Endgame Planner (`endgame_planner.html`, `v2.0.0-beta.2` on `dev`)**: Combines the **Nether Costs Calculator** and **Lesley's Place Planner** into a single self-contained offline file with a header mode switcher, a spoiler-gate confirmation for Lesley's Place, bidirectional sync (Nether Trades, Nether Pie, and Nether Shiny Skins), unified JSON backups (backward-compatible with legacy `nether_costs` v2 backups), and CloudFlare `_redirects` + PWA transition support.

@@ -8,9 +8,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Idle Apocalypse - Endgame Planner</title>
-    <link rel="manifest" href="./manifest.json">
-    <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
-    <link rel="apple-touch-icon" href="./assets/icon-192.png">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
+    <link rel="apple-touch-icon" href="/assets/icon-192.png">
     <!-- Premium Fantasy & Modern Typography -->
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
     
@@ -3195,15 +3195,15 @@
 </head>
 <body>
     <!-- Legacy Domain Migration Banner -->
-    <div id="legacyMigrationBanner" class="legacy-banner hidden" role="region" aria-label="Site migration notice">
+    <div id="legacyMigrationBanner" class="legacy-banner hidden" role="region" aria-label="Primary URL notice">
         <span>
-            <strong>We've moved!</strong> Idle Apocalypse - Endgame Planner is now at
+            <strong>New primary URL:</strong> Idle Apocalypse - Endgame Planner is now primarily hosted at
             <a id="newCanonicalLink" href="https://idleplanner.turbofool.com" target="_blank" rel="noopener">idleplanner.turbofool.com</a>.
-            Click <strong>Export</strong>, open the new URL, and click <strong>Import</strong> to transfer your data.
+            This older address will remain active indefinitely, so there's no rush&mdash;to move over (or reinstall the PWA there), click <strong>Export</strong>, open the new URL, and click <strong>Import</strong>.
         </span>
         <span class="legacy-banner-actions">
             <button type="button" class="btn" style="padding: 4px 10px; font-size: 0.78rem;" onclick="exportData()">Export Now</button>
-            <button type="button" class="btn" style="padding: 4px 8px; font-size: 0.78rem;" onclick="dismissLegacyBanner()" aria-label="Dismiss migration notice">&times;</button>
+            <button type="button" class="btn" style="padding: 4px 8px; font-size: 0.78rem;" onclick="dismissLegacyBanner()" aria-label="Dismiss primary URL notice">&times;</button>
         </span>
     </div>
 
@@ -3975,7 +3975,7 @@
 
     <!-- JS Core Engine -->
     <script>
-        const APP_VERSION = "v2.0.0-beta.2";
+        const APP_VERSION = "v2.0.0";
 
         // --- 1. Base64 Icons Database ---
         const ICONS = {
@@ -4099,7 +4099,7 @@
         const STORAGE_KEY = "idle_apoc_endgame_state_v1";
         const LEGACY_NETHER_STORAGE_KEY = "idle_apoc_nether_costs_state_v2";
         const LEGACY_LESLEY_STORAGE_KEY = "idle_apoc_lesleys_place_state_v1";
-        const ENABLE_LEGACY_MIGRATION_BANNER = false; // Set true when releasing v2.0.0 to main
+        const ENABLE_LEGACY_MIGRATION_BANNER = true;
         const NEW_CANONICAL_URL = "https://idleplanner.turbofool.com";
         const LEGACY_HOSTNAMES = ["idle-apocalypse-nether-calculator.pages.dev"];
 
@@ -4214,19 +4214,27 @@
                     return;
                 }
                 // Auto-migrate from legacy Nether v2 (and beta Lesley v1 if present)
-                let migrated = false;
+                let migratedNether = false;
+                let migratedLesley = false;
                 const legacyNether = localStorage.getItem(LEGACY_NETHER_STORAGE_KEY);
                 if (legacyNether) {
                     state = sanitizeAndMergeState(JSON.parse(legacyNether));
-                    migrated = true;
+                    migratedNether = true;
                 }
                 const legacyLesley = localStorage.getItem(LEGACY_LESLEY_STORAGE_KEY);
                 if (legacyLesley) {
                     lpState = sanitizeAndMergeLpState(JSON.parse(legacyLesley));
-                    migrated = true;
+                    appState.lesleysUnlocked = true;
+                    migratedLesley = true;
+                    if ((window.location.pathname || "").toLowerCase().includes("lesleys_place")) {
+                        appState.activeModule = "lesley";
+                    }
                 }
-                if (migrated) {
+                if (migratedNether) {
                     syncNetherToLesley("all");
+                    saveStateToLocalStorage();
+                } else if (migratedLesley) {
+                    syncLesleyToNether("all");
                     saveStateToLocalStorage();
                 }
             } catch (e) {
@@ -6042,9 +6050,9 @@
         });
 
         // Register Service Worker for PWA (offline capability & auto-update checking)
-        if ('serviceWorker' in navigator) {
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js')
+                navigator.serviceWorker.register('/sw.js', { scope: '/' })
                     .then(reg => {
                         console.log('Service Worker registered successfully with scope:', reg.scope);
                         // Actively check for Service Worker updates on every page load
@@ -6277,6 +6285,7 @@
         function dismissLegacyBanner() {
             document.getElementById("legacyMigrationBanner").classList.add("hidden");
             try { localStorage.setItem("idle_apoc_legacy_banner_dismissed", "1"); } catch (e) {}
+            window.dispatchEvent(new Event("resize"));
         }
 
 // ==========================================
