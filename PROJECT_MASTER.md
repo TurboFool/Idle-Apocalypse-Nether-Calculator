@@ -134,10 +134,13 @@ Idle-Apocalypse-Nether-Calculator/
   - **Import**: Auto-detects unified `schemaVersion: 3` backups as well as legacy `nether_costs_backup.json` (`v2`) backups.
 
 ### Bidirectional Cross-Module Synchronization
-Three shared progression elements stay synchronized in real time via `syncNetherToLesley(sourceType)` and `syncLesleyToNether(sourceType)`:
-1. **Nether Tear Trades (12 tiers)**: `lesley_flames_100`..`lesley_stars_50` in Nether Calculator ↔ `lpState.trades.nether` (`completed` / `planned`) in Lesley's Place.
-2. **Nether Pie (`0–3`)**: `state.pieLevel` ↔ `lpState.pies.nether_pie.owned`.
-3. **Nether Shiny Skins**: `state.shinySkins` (`netherling`, `demon`, `mountain`) ↔ `lpState.skins` (`netherling`, `nether_demon`, `nether_mountain`).
+Three shared progression elements stay synchronized in real time via `syncNetherToLesley(sourceType, payload)` and `syncLesleyToNether(sourceType, options)`:
+1. **Nether Tear Trades (12 tiers)**: `lesley_flames_100`..`lesley_stars_50` in Nether Calculator ↔ `lpState.trades.nether.completed` in Lesley's Place.
+   - Interactive Achieve/Unachieve toggles from the Nether Calculator credit or subtract `sum(tier.tears * getMultiplier())` in `lpState.tearsOnHand` across all newly changed sequential tiers (quietly when Lesley's Place is spoiler-locked, keeping toast notifications spoiler-free).
+   - `state.autoDeductOnAchieve` applies symmetrically and cascade-aware across both Nether Calculator and Lesley's Place interactive trade toggles (deducting/refunding Flames, Crystals, and Stars only for newly changed tiers). Non-interactive bulk syncs (startup migration, import, reset, DDD activation, and Reset Trades) never credit/subtract Tears or deduct/refund Nether resources.
+   - Nether Calculator `Target` (`state.selectedGoals`) and Lesley's Place `Plan` (`lpState.trades.nether.planned`) remain intentionally independent so players can plan a full DDD run in Lesley's Place while targeting individual next trades in Nether Calculator.
+2. **Nether Pie (`0–3`)**: `state.pieLevel` ↔ `lpState.pies.nether_pie.owned` (modifying Nether Pie from Nether Calculator Modifiers does not deduct/refund Tears).
+3. **Nether Shiny Skins**: `state.shinySkins` (`netherling`, `demon`, `mountain`) ↔ `lpState.skins` (`netherling`, `nether_demon`, `nether_mountain`). Toggling a Shiny Skin from Nether Calculator Modifiers updates `owned` (and clears `planned = false` when owned) in Lesley's Place without deducting/refunding Tears.
 
 ### Dual-URL CloudFlare Pages & PWA Architecture (`_redirects`, `manifest.json`, `sw.js`)
 - **Single Repo / Dual Domain**: Both `https://idleplanner.turbofool.com` (primary) and `https://idle-apocalypse-nether-calculator.pages.dev` (legacy, active indefinitely) point to the same CloudFlare Pages deployment.
@@ -327,6 +330,10 @@ If game icon WebP images in `assets/` are replaced or updated:
 
 ## 📜 7. Version History
 
+- **`v2.0.1-beta.1`** *(Pre-Release on `dev`)*:
+  - Fixed Nether Tear Trades achieved/unachieved in Nether Calculator not crediting or subtracting multiplied Tears in `lpState.tearsOnHand` (with spoiler-free toast behavior when Lesley's Place is locked).
+  - Made `state.autoDeductOnAchieve` symmetric and cascade-aware across both Nether Calculator and Lesley's Place interactive Nether trade toggles without affecting non-interactive bulk resets/imports/DDD runs.
+  - Fixed `toggleShinySkin()` in Nether Calculator to sync `owned` (and clear `planned` when owned) to Lesley's Place without deducting Tears from Nether Modifiers.
 - **`v2.0.0`** *(Production Release)*:
   - Unified **Nether Costs Calculator** and **Lesley's Place Planner** into a single self-contained app: **Idle Apocalypse - Endgame Planner** (`endgame_planner.html`).
   - Added header mode switcher, `<dialog>` spoiler gate, spoiler-aware dual-tab instructions, and bidirectional sync for Nether Trades, Nether Pie, and Nether Shiny Skins.

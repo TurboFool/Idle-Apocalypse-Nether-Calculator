@@ -3975,7 +3975,7 @@
 
     <!-- JS Core Engine -->
     <script>
-        const APP_VERSION = "v2.0.0";
+        const APP_VERSION = "v2.0.1-beta.1";
 
         // --- 1. Base64 Icons Database ---
         const ICONS = {
@@ -5838,13 +5838,14 @@
                 state.shinySkins = { netherling: false, demon: false, mountain: false };
             }
             state.shinySkins[creatureKey] = !!isChecked;
+            syncNetherToLesley('shiny');
             const creatureName = CREATURES_DATA[creatureKey] ? CREATURES_DATA[creatureKey].name : creatureKey;
             showToast(`${creatureName} Shiny Skin ${isChecked ? 'enabled (+3 drop yield)' : 'disabled'}.`);
             saveStateToLocalStorage();
             renderAll();
         }
 
-        function deductGoalCosts(goalsToDeduct) {
+        function deductGoalCosts(goalsToDeduct, options = {}) {
             let underflow = false;
             let anyDeducted = false;
             goalsToDeduct.forEach(goal => {
@@ -5858,14 +5859,17 @@
                     }
                 });
             });
-            if (underflow) {
-                showToast("Auto-deducted costs (limited to available inventory)");
-            } else if (anyDeducted) {
-                showToast("Auto-deducted goal costs from inventory.");
+            if (!options.silent) {
+                if (underflow) {
+                    showToast("Auto-deducted costs (limited to available inventory)");
+                } else if (anyDeducted) {
+                    showToast("Auto-deducted goal costs from inventory.");
+                }
             }
+            return { anyDeducted, underflow };
         }
 
-        function refundGoalCosts(goalsToRefund) {
+        function refundGoalCosts(goalsToRefund, options = {}) {
             let anyRefunded = false;
             goalsToRefund.forEach(goal => {
                 if (!goal || !goal.cost) return;
@@ -5877,9 +5881,10 @@
                     }
                 });
             });
-            if (anyRefunded) {
+            if (!options.silent && anyRefunded) {
                 showToast("Refunded goal costs to inventory.");
             }
+            return { anyRefunded };
         }
 
         function toggleAutoDeduct(checked) {
@@ -5891,9 +5896,12 @@
         function toggleGoalCompleted(id) {
             const wasCompleted = !!state.completedGoals[id];
             const willBeCompleted = !wasCompleted;
+            const lesleyIdx = typeof id === 'string' ? SHARED_NETHER_TRADE_IDS.indexOf(id) : -1;
             
             const newlyCompletedIds = [];
             const newlyUncompletedIds = [];
+            let deductResult = null;
+            let refundResult = null;
 
             if (willBeCompleted) {
                 newlyCompletedIds.push(id);
@@ -5913,6 +5921,14 @@
                     if (!state.completedGoals["mountain_lvl_1"]) newlyCompletedIds.push("mountain_lvl_1");
                 }
 
+                // Prerequisite cascading for Lesley Nether trades
+                if (lesleyIdx !== -1) {
+                    for (let i = 0; i < lesleyIdx; i++) {
+                        const priorId = SHARED_NETHER_TRADE_IDS[i];
+                        if (!state.completedGoals[priorId]) newlyCompletedIds.push(priorId);
+                    }
+                }
+
                 newlyCompletedIds.forEach(gid => {
                     state.completedGoals[gid] = true;
                     state.selectedGoals[gid] = false;
@@ -5927,7 +5943,7 @@
                     TARGETS_DATA.forEach(g => allGoalsMap[g.id] = g);
                     (state.customGoals || []).forEach(g => allGoalsMap[g.id] = g);
                     const goalsToDeduct = newlyCompletedIds.map(gid => allGoalsMap[gid]).filter(Boolean);
-                    deductGoalCosts(goalsToDeduct);
+                    deductResult = deductGoalCosts(goalsToDeduct, { silent: lesleyIdx !== -1 });
                 }
             } else {
                 newlyUncompletedIds.push(id);
@@ -5939,6 +5955,14 @@
                     if (state.completedGoals["nether_demon_lvl_3"]) newlyUncompletedIds.push("nether_demon_lvl_3");
                 }
 
+                // Dependent unchecking for Lesley Nether trades
+                if (lesleyIdx !== -1) {
+                    for (let i = lesleyIdx + 1; i < SHARED_NETHER_TRADE_IDS.length; i++) {
+                        const laterId = SHARED_NETHER_TRADE_IDS[i];
+                        if (state.completedGoals[laterId]) newlyUncompletedIds.push(laterId);
+                    }
+                }
+
                 newlyUncompletedIds.forEach(gid => {
                     state.completedGoals[gid] = false;
                 });
@@ -5948,12 +5972,30 @@
                     TARGETS_DATA.forEach(g => allGoalsMap[g.id] = g);
                     (state.customGoals || []).forEach(g => allGoalsMap[g.id] = g);
                     const goalsToRefund = newlyUncompletedIds.map(gid => allGoalsMap[gid]).filter(Boolean);
-                    refundGoalCosts(goalsToRefund);
+                    refundResult = refundGoalCosts(goalsToRefund, { silent: lesleyIdx !== -1 });
                 }
             }
 
-            if (typeof id === 'string' && id.startsWith('lesley_')) {
-                syncNetherToLesley('trade', { id, achieved: willBeCompleted });
+            if (lesleyIdx !== -1) {
+                const syncResult = syncNetherToLesley('trade', { id, achieved: willBeCompleted });
+                const parts = [];
+                if (appState.lesleysUnlocked && syncResult && syncResult.tearDelta > 0) {
+                    if (syncResult.direction > 0) {
+                        parts.push(`Completed Nether Trades #${syncResult.newCompleted} (+${syncResult.tearDelta} Tears)`);
+                    } else if (syncResult.direction < 0) {
+                        parts.push(`Uncompleted Nether Trades #${syncResult.newCompleted + 1} (-${syncResult.tearDelta} Tears)`);
+                    }
+                }
+                if (deductResult && deductResult.underflow) {
+                    parts.push("Auto-deducted costs (limited to available inventory)");
+                } else if (deductResult && deductResult.anyDeducted) {
+                    parts.push("Auto-deducted goal costs from inventory");
+                } else if (refundResult && refundResult.anyRefunded) {
+                    parts.push("Refunded goal costs to inventory");
+                }
+                if (parts.length > 0) {
+                    showToast(parts.join(" · "));
+                }
             }
             saveStateToLocalStorage();
             renderGoalsList();
@@ -6188,39 +6230,69 @@
         }
 
         function syncNetherToLesley(sourceType, payload) {
-            if (!lpState || !lpState.pies || !lpState.skins || !lpState.trades) return;
+            if (!lpState || !lpState.pies || !lpState.skins || !lpState.trades) return null;
+            let tradeSyncResult = null;
             if (sourceType === "pie" || sourceType === "all") {
                 const lvl = Math.min(3, Math.max(0, state.pieLevel || 0));
                 lpState.pies.nether_pie.owned = lvl;
                 if (lpState.pies.nether_pie.planned < lvl) lpState.pies.nether_pie.planned = lvl;
             }
             if (sourceType === "shiny" || sourceType === "all") {
-                lpState.skins.netherling.owned = !!(state.shinySkins && state.shinySkins.netherling);
-                lpState.skins.nether_demon.owned = !!(state.shinySkins && state.shinySkins.demon);
-                lpState.skins.nether_mountain.owned = !!(state.shinySkins && state.shinySkins.mountain);
+                const netherlingOwned = !!(state.shinySkins && state.shinySkins.netherling);
+                const demonOwned = !!(state.shinySkins && state.shinySkins.demon);
+                const mountainOwned = !!(state.shinySkins && state.shinySkins.mountain);
+                lpState.skins.netherling.owned = netherlingOwned;
+                if (netherlingOwned) lpState.skins.netherling.planned = false;
+                lpState.skins.nether_demon.owned = demonOwned;
+                if (demonOwned) lpState.skins.nether_demon.planned = false;
+                lpState.skins.nether_mountain.owned = mountainOwned;
+                if (mountainOwned) lpState.skins.nether_mountain.planned = false;
             }
             if (sourceType === "trade") {
                 if (payload && payload.id) {
                     const idx = SHARED_NETHER_TRADE_IDS.indexOf(payload.id);
                     if (idx !== -1) {
-                        if (payload.achieved) {
-                            lpState.trades.nether.completed = Math.max(lpState.trades.nether.completed, idx + 1);
-                            if (lpState.trades.nether.planned < lpState.trades.nether.completed) {
-                                lpState.trades.nether.planned = lpState.trades.nether.completed;
+                        const oldCompleted = lpState.trades.nether.completed || 0;
+                        const newCompleted = payload.achieved
+                            ? Math.max(oldCompleted, idx + 1)
+                            : Math.min(oldCompleted, idx);
+                        const netherChain = TRADE_CHAINS.find(c => c.id === "nether");
+                        const mult = getMultiplier();
+                        let tearDelta = 0;
+
+                        if (newCompleted > oldCompleted && netherChain) {
+                            for (let i = oldCompleted; i < newCompleted; i++) {
+                                tearDelta += netherChain.tiers[i].tears * mult;
                             }
-                        } else {
-                            lpState.trades.nether.completed = Math.min(lpState.trades.nether.completed, idx);
+                            lpState.tearsOnHand += tearDelta;
+                        } else if (newCompleted < oldCompleted && netherChain) {
+                            for (let i = newCompleted; i < oldCompleted; i++) {
+                                tearDelta += netherChain.tiers[i].tears * mult;
+                            }
+                            lpState.tearsOnHand = Math.max(0, lpState.tearsOnHand - tearDelta);
+                        }
+
+                        lpState.trades.nether.completed = newCompleted;
+                        if (lpState.trades.nether.planned < newCompleted) {
+                            lpState.trades.nether.planned = newCompleted;
                         }
                         // Keep Nether goals consistent with sequential chain
                         for (let i = 0; i < SHARED_NETHER_TRADE_IDS.length; i++) {
                             const gid = SHARED_NETHER_TRADE_IDS[i];
-                            if (i < lpState.trades.nether.completed) {
+                            if (i < newCompleted) {
                                 state.completedGoals[gid] = true;
                                 state.selectedGoals[gid] = false;
                             } else {
                                 delete state.completedGoals[gid];
                             }
                         }
+
+                        tradeSyncResult = {
+                            oldCompleted,
+                            newCompleted,
+                            tearDelta,
+                            direction: newCompleted > oldCompleted ? 1 : (newCompleted < oldCompleted ? -1 : 0)
+                        };
                     }
                 }
             } else if (sourceType === "all") {
@@ -6234,10 +6306,12 @@
                 if (lpState.trades.nether.planned < highest) lpState.trades.nether.planned = highest;
             }
             renderLpAll();
+            return tradeSyncResult;
         }
 
-        function syncLesleyToNether(sourceType) {
-            if (!lpState || !lpState.pies || !lpState.skins || !lpState.trades) return;
+        function syncLesleyToNether(sourceType, options = {}) {
+            if (!lpState || !lpState.pies || !lpState.skins || !lpState.trades) return null;
+            let deductInfo = null;
             if (sourceType === "pie" || sourceType === "all") {
                 state.pieLevel = Math.min(3, Math.max(0, lpState.pies.nether_pie.owned || 0));
             }
@@ -6249,6 +6323,37 @@
             }
             if (sourceType === "trade" || sourceType === "all") {
                 const completedCount = lpState.trades.nether.completed || 0;
+                if (sourceType === "trade" && options.interactive && state.autoDeductOnAchieve) {
+                    const targetsById = {};
+                    TARGETS_DATA.forEach(g => { targetsById[g.id] = g; });
+                    const oldCompleted = Math.max(0, options.oldCompleted || 0);
+                    const newCompleted = Math.max(0, options.newCompleted !== undefined ? options.newCompleted : completedCount);
+                    if (newCompleted > oldCompleted) {
+                        const goalsToDeduct = [];
+                        const end = Math.min(SHARED_NETHER_TRADE_IDS.length, newCompleted);
+                        for (let i = oldCompleted; i < end; i++) {
+                            const gid = SHARED_NETHER_TRADE_IDS[i];
+                            if (!state.completedGoals[gid] && targetsById[gid]) {
+                                goalsToDeduct.push(targetsById[gid]);
+                            }
+                        }
+                        if (goalsToDeduct.length > 0) {
+                            deductInfo = deductGoalCosts(goalsToDeduct, { silent: true });
+                        }
+                    } else if (newCompleted < oldCompleted) {
+                        const goalsToRefund = [];
+                        const end = Math.min(SHARED_NETHER_TRADE_IDS.length, oldCompleted);
+                        for (let i = newCompleted; i < end; i++) {
+                            const gid = SHARED_NETHER_TRADE_IDS[i];
+                            if (state.completedGoals[gid] && targetsById[gid]) {
+                                goalsToRefund.push(targetsById[gid]);
+                            }
+                        }
+                        if (goalsToRefund.length > 0) {
+                            deductInfo = refundGoalCosts(goalsToRefund, { silent: true });
+                        }
+                    }
+                }
                 for (let i = 0; i < SHARED_NETHER_TRADE_IDS.length; i++) {
                     const gid = SHARED_NETHER_TRADE_IDS[i];
                     if (i < completedCount) {
@@ -6262,6 +6367,7 @@
                 }
             }
             renderAll();
+            return deductInfo;
         }
 
         function checkLegacyDomainBanner() {
@@ -7220,9 +7326,22 @@
         // Hook Lesley's Place -> Nether Calculator sync on shared mutations
         const _origToggleTradeComplete = toggleTradeComplete;
         toggleTradeComplete = function(chainId, tierIndex) {
+            const prevCompleted = (chainId === "nether" && lpState?.trades?.nether) ? (lpState.trades.nether.completed || 0) : 0;
             _origToggleTradeComplete(chainId, tierIndex);
             if (chainId === "nether") {
-                syncLesleyToNether("trade");
+                const nextCompleted = lpState.trades.nether.completed || 0;
+                const deductInfo = syncLesleyToNether("trade", {
+                    interactive: true,
+                    oldCompleted: prevCompleted,
+                    newCompleted: nextCompleted
+                });
+                if (deductInfo && (deductInfo.anyDeducted || deductInfo.anyRefunded)) {
+                    const existingMsg = document.getElementById("toastMessage")?.textContent || "";
+                    const suffix = deductInfo.underflow
+                        ? "Nether costs auto-deducted (limited to inventory)"
+                        : (deductInfo.anyDeducted ? "Nether costs auto-deducted" : "Nether costs refunded");
+                    showToast(existingMsg ? `${existingMsg} · ${suffix}` : suffix);
+                }
                 saveStateToLocalStorage();
             }
         };
