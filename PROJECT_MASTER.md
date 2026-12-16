@@ -9,7 +9,7 @@ It is designed to give any human developer, new LLM assistant, or contributor an
 ## 📌 1. Project Scope & Intent
 
 ### Core Purpose
-**Idle Apocalypse - Endgame Planner** (`v2.0.0`) is a standalone, browser-based Progressive Web App (PWA) companion for the mobile game *Idle Apocalypse*. It unifies two complementary endgame planning modules inside a single self-contained HTML file (`endgame_planner.html`):
+**Idle Apocalypse - Endgame Planner** (`v2.0.1`) is a standalone, browser-based Progressive Web App (PWA) companion for the mobile game *Idle Apocalypse*. It unifies two complementary endgame planning modules inside a single self-contained HTML file (`endgame_planner.html`):
 
 1. **Nether Costs Calculator**: Automates cascading summon math for Nether creatures (**Netherlings**, **Nether Demons**, and **Nether Mountains**) and resources (**Nether Orbs**, **Nether Flames**, **Nether Crystals**, and **Nether Stars**), factoring in on-hand inventory, modifiers (Nether Pie, Bounty, Shiny Skins, Creature Levels), standard goals (Creatures, Scrolls, DDD, Lesley Trades), Quick Target, and Saved Custom Goals.
 2. **Lesley's Place Planner** *(Spoiler-Gated)*: Plans post-DDD Tear income and spending across **7 Tear Trade chains** (with automatic DDD multiplier), **21 Pies & Casseroles** (with `# Shinies` requirement checks), and **27 Shiny Skins**, with bidirectional synchronization of shared upgrades and trades back to the Nether Calculator.
@@ -151,7 +151,7 @@ Three shared progression elements stay synchronized in real time via `syncNether
   - Uses `"start_url": "/"` and `"scope": "/"` with root-relative icon paths (`/assets/icon-192.png`, `/assets/icon-512.png`), functioning identically on both domains and across trailing-slash routes.
 - **Service Worker (`sw.js`)**:
   - Registered at root scope (`navigator.serviceWorker.register('/sw.js', { scope: '/' })`) only over `http:`/`https:` so standalone `file://` usage never throws registration errors.
-  - **Pre-cache (`CACHE_NAME = 'endgame-planner-cache-v2.0.0'`)**: Pre-caches `/`, `/endgame_planner.html`, `/endgame`, `/nether_costs`, `/manifest.json`, and PWA icons, normalizing any redirected responses (`normalizeResponse`) so CloudFlare Pages Pretty URLs redirects never fail `cache.put()`.
+  - **Pre-cache (`CACHE_NAME = 'endgame-planner-cache-v2.0.1'`)**: Pre-caches `/`, `/endgame_planner.html`, `/endgame`, `/nether_costs`, `/manifest.json`, and PWA icons, normalizing any redirected responses (`normalizeResponse`) so CloudFlare Pages Pretty URLs redirects never fail `cache.put()`.
   - **Navigation / HTML (`Network-First`)**: Fetches fresh HTML over network on launch/refresh, updates cache safely, and falls back offline across `/`, `/endgame_planner.html`, `/endgame`, `/nether_costs`, and `/lesleys_place` (with `{ ignoreSearch: true }` matching).
   - **Static Assets (`Cache-First`)**: Serves icons, manifest, and cached fonts instantaneously with network fallback.
   - **Auto-Update**: Calls `reg.update()` on page load; activates immediately via `skipWaiting()` + `clients.claim()` and reloads cleanly on `controllerchange`.
@@ -261,10 +261,10 @@ Follow Semantic Versioning (`MAJOR.MINOR.PATCH`):
 The version string is declared at the top of the `<script>` tag in `endgame_planner.html` and mirrored in `sw.js`:
 ```javascript
 // endgame_planner.html
-const APP_VERSION = "v2.0.0";
+const APP_VERSION = "v2.0.1";
 
 // sw.js
-const CACHE_NAME = 'endgame-planner-cache-v2.0.0';
+const CACHE_NAME = 'endgame-planner-cache-v2.0.1';
 ```
 On page load (`DOMContentLoaded`), `APP_VERSION` populates `<span id="app-version">`.
 
@@ -318,7 +318,7 @@ If game icon WebP images in `assets/` are replaced or updated:
 | `summonCreature(key, multiplier)` | Executes summon (`+1`) or undo (`-1`) inventory & tracked custom-goal progress math. |
 | `renderInventory()` / `renderUpgradesPanel()` / `renderCalculatorSummary()` / `renderGoalsList()` | Re-renders Nether Calculator panels. |
 | `renderLpAll()` / `renderTrades()` / `renderPies()` / `renderSkins()` | Re-renders Lesley's Place budget, trades, pies, and skins panels. |
-| `syncNetherToLesley(sourceType)` / `syncLesleyToNether(sourceType)` | Keeps shared Nether Trades, Nether Pie, and Nether Shiny Skins synchronized across modules. |
+| `syncNetherToLesley(sourceType, payload)` / `syncLesleyToNether(sourceType, options)` | Keeps shared Nether Trades (with Tear credits & symmetric auto-deduct), Nether Pie, and Nether Shiny Skins synchronized across modules. |
 | `applyModuleVisibility()` / `switchModule(mod)` | Controls header mode switcher and `#spoilerGateModal` unlock gate. |
 | `checkLegacyDomainBanner()` / `dismissLegacyBanner()` | Controls primary URL notice banner on legacy `pages.dev` hosts. |
 | `loadStateFromLocalStorage()` / `saveStateToLocalStorage()` | Manages unified `idle_apoc_endgame_state_v1` persistence and one-time legacy state migration. |
@@ -330,7 +330,7 @@ If game icon WebP images in `assets/` are replaced or updated:
 
 ## 📜 7. Version History
 
-- **`v2.0.1-beta.1`** *(Pre-Release on `dev`)*:
+- **`v2.0.1`** *(Production Release)*:
   - Fixed Nether Tear Trades achieved/unachieved in Nether Calculator not crediting or subtracting multiplied Tears in `lpState.tearsOnHand` (with spoiler-free toast behavior when Lesley's Place is locked).
   - Made `state.autoDeductOnAchieve` symmetric and cascade-aware across both Nether Calculator and Lesley's Place interactive Nether trade toggles without affecting non-interactive bulk resets/imports/DDD runs.
   - Fixed `toggleShinySkin()` in Nether Calculator to sync `owned` (and clear `planned` when owned) to Lesley's Place without deducting Tears from Nether Modifiers.

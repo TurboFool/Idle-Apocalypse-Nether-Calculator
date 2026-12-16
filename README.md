@@ -2,7 +2,7 @@
 
 A self-contained, offline-ready Progressive Web App (PWA) companion for the mobile game *Idle Apocalypse*.
 
-**Idle Apocalypse - Endgame Planner** (`v2.0.0`) unifies the **Nether Costs Calculator** and the **Lesley's Place Planner** into a single zero-dependency HTML application—helping you plan cascading Nether Creature summons, Doomsday Device (DDD) runs, Tear Trades, Pies & Casseroles, and Shiny Skins.
+**Idle Apocalypse - Endgame Planner** (`v2.0.1`) unifies the **Nether Costs Calculator** and the **Lesley's Place Planner** into a single zero-dependency HTML application—helping you plan cascading Nether Creature summons, Doomsday Device (DDD) runs, Tear Trades, Pies & Casseroles, and Shiny Skins.
 
 - **Primary URL**: https://idleplanner.turbofool.com
 - **Legacy URL** *(remains active indefinitely)*: https://idle-apocalypse-nether-calculator.pages.dev
@@ -28,7 +28,7 @@ A self-contained, offline-ready Progressive Web App (PWA) companion for the mobi
   - **Tear Trades (Earn)**: All 7 sequential trade chains (Soul, Time, Nether, Champion, Dark Energy, Apocalypse Damage, Gem; 167 base Tears) with cascading Planned / Completed tracking.
   - **Pies & Casseroles (Spend)**: All 21 Pies across 5 categories (18,277 total Tears) with sequential level unlocking, `# Shinies` requirement indicators, and `Auto-deduct Tears on Purchase`.
   - **Shiny Skins (Spend)**: All 27 Shiny Skins (2,055 total Tears) with Planned / Owned tracking, search/filter pills, and auto-deduct support.
-- **Bidirectional Cross-Module Sync**: Changes to the **12 Nether Tear Trades**, **Nether Pie (`0–3`)**, and **Nether Creature Shiny Skins** automatically stay synchronized between the Nether Calculator and Lesley's Place.
+- **Bidirectional Cross-Module Sync**: Changes to the **12 Nether Tear Trades** (including automatic DDD-multiplied Tear crediting/reversal and symmetric `Auto-deduct on achieve`), **Nether Pie (`0–3`)**, and **Nether Creature Shiny Skins** automatically stay synchronized between the Nether Calculator and Lesley's Place.
 
 ### Offline-First, Privacy & PWA Support
 - **Installable PWA on Both Domains**: Install to home screen or desktop from either `idleplanner.turbofool.com` or `idle-apocalypse-nether-calculator.pages.dev` with full offline caching (`sw.js`) and automatic update detection.
@@ -93,7 +93,7 @@ The repository includes a PowerShell verification script in `scratch/`:
 │   ├── inject_base64.ps1    # Encodes assets/ and updates endgame_planner.html
 │   ├── test_math.js         # Standalone cascade math verification runner
 │   └── verify_base64.ps1    # Security verification script comparing assets/ vs HTML
-├── endgame_planner.html     # Self-contained unified Endgame Planner application (v2.0.0)
+├── endgame_planner.html     # Self-contained unified Endgame Planner application (v2.0.1)
 ├── _redirects               # CloudFlare Pages 200 rewrites (/, /endgame, /nether_costs, /lesleys_place)
 ├── manifest.json            # PWA Web App Manifest (start_url: "/", scope: "/")
 ├── sw.js                    # PWA Service Worker (Network-First HTML, Cache-First assets)
